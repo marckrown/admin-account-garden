@@ -8,7 +8,7 @@ export async function startCheckout(productId: string, origin: string) {
   if (!p) throw new Error("Product not found");
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
-    payment_method_types: ["card", "cashapp"],
+    ...({ payment_method_types: ["card", "cashapp"] } as object),
     line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: Math.round(Number(p.price) * 100), product_data: { name: p.name } } }],
     metadata: { product_id: p.id },
     success_url: `${origin}/download?session_id={CHECKOUT_SESSION_ID}`,
