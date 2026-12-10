@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+## Project rules
+- Store content (site text in site_settings.data jsonb, products table) is edited at /admin; writes go straight from the browser client and RLS restricts them to the admin role.
+- The first account to sign up gets the admin role via a trigger on auth.users; roles live in user_roles.
+- Product images are URLs (public storage buckets are blocked in this workspace).
