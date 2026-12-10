@@ -21,6 +21,7 @@ export type Database = {
           created_at: string
           description: string
           featured: boolean
+          file_path: string
           framework: string
           id: string
           image_url: string
@@ -36,6 +37,7 @@ export type Database = {
           created_at?: string
           description?: string
           featured?: boolean
+          file_path?: string
           framework?: string
           id?: string
           image_url?: string
@@ -50,6 +52,7 @@ export type Database = {
           created_at?: string
           description?: string
           featured?: boolean
+          file_path?: string
           framework?: string
           id?: string
           image_url?: string
