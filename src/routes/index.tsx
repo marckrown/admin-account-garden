@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -88,7 +88,6 @@ function Index() {
           <nav className="flex items-center gap-4 text-sm">
             <a href="#products" className="text-muted-foreground hover:text-foreground">Products</a>
             {s.discordUrl && <a href={s.discordUrl} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">Discord</a>}
-            <Link to="/admin" className="text-muted-foreground hover:text-foreground">Admin</Link>
           </nav>
         </div>
       </header>

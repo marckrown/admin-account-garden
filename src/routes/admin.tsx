@@ -4,14 +4,15 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultSettings, productsQuery, settingsQuery, type Product, type Settings } from "@/lib/store";
+import { OwnerSignIn } from "@/components/owner-sign-in";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Admin — RedLine Customs" },
+      { title: "Store editor — RedLine Customs" },
       { name: "description", content: "Edit your store." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Admin — RedLine Customs" },
+      { property: "og:title", content: "Store editor — RedLine Customs" },
       { property: "og:description", content: "Edit your store." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -52,46 +53,13 @@ function Admin() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-10">
-        {!ready ? null : !session ? <AuthForm /> : !isAdmin ? (
-          <p className="text-muted-foreground">This account isn't the store owner. Only the first account created can edit the store.</p>
+        {!ready ? null : !session ? <OwnerSignIn /> : !isAdmin ? (
+          <p className="text-muted-foreground">This account doesn't have permission to edit the store.</p>
         ) : (
           <div className="space-y-12"><SettingsEditor /><ProductsEditor /></div>
         )}
       </main>
     </div>
-  );
-}
-
-function AuthForm() {
-  const [mode, setMode] = useState<"in" | "up">("in");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState("");
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setMsg("");
-    const res = mode === "in"
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/admin` } });
-    if (res.error) {
-      setMsg(/not confirmed/i.test(res.error.message)
-        ? "Your email isn't confirmed yet. Open the confirmation link we emailed you, then sign in."
-        : res.error.message);
-    } else if (mode === "up" && !res.data.session) {
-      setMsg("Account created! Check your email (and spam folder) for the confirmation link, then sign in here.");
-      setMode("in");
-    }
-  };
-  return (
-    <form onSubmit={submit} className="mx-auto max-w-sm space-y-4 rounded-xl border border-border bg-card p-6">
-      <h1 className="font-display text-2xl font-bold uppercase">{mode === "in" ? "Sign in" : "Create owner account"}</h1>
-      <input className={input} type="email" placeholder="Email" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input className={input} type="password" placeholder="Password" aria-label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
-      {msg && <p className="text-sm text-muted-foreground">{msg}</p>}
-      <button className={`${btn} w-full`}>{mode === "in" ? "Sign in" : "Create account"}</button>
-      <button type="button" onClick={() => setMode(mode === "in" ? "up" : "in")} className="w-full text-sm text-muted-foreground hover:text-foreground">
-        {mode === "in" ? "First time? Create the owner account" : "Have an account? Sign in"}
-      </button>
-    </form>
   );
 }
 
