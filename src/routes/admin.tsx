@@ -4,15 +4,14 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultSettings, productsQuery, settingsQuery, type Product, type Settings } from "@/lib/store";
-import { OwnerSignIn } from "@/components/owner-sign-in";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
-      { title: "Store editor — RedLine Customs" },
+      { title: "Admin — RedLine Customs" },
       { name: "description", content: "Edit your store." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Store editor — RedLine Customs" },
+      { property: "og:title", content: "Admin — RedLine Customs" },
       { property: "og:description", content: "Edit your store." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -53,13 +52,66 @@ function Admin() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-10">
-        {!ready ? null : !session ? <OwnerSignIn /> : !isAdmin ? (
-          <p className="text-muted-foreground">This account doesn't have permission to edit the store.</p>
+        {!ready ? null : !session ? <AuthForm /> : !isAdmin ? (
+          <p className="text-muted-foreground">This account isn't the store owner. Only the first account created can edit the store.</p>
         ) : (
           <div className="space-y-12"><SettingsEditor /><ProductsEditor /></div>
         )}
       </main>
     </div>
+  );
+}
+
+function AuthForm() {
+  const [mode, setMode] = useState<"in" | "up">("in");
+  const [setupAvailable, setSetupAvailable] = useState(false);
+  const [setupChecked, setSetupChecked] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    supabase.rpc("owner_setup_available").then(({ data, error }) => {
+      if (!active) return;
+      setSetupAvailable(!error && data === true);
+      setSetupChecked(true);
+      if (error) setMsg("Owner setup is not configured yet. Please contact the site administrator.");
+    });
+    return () => { active = false; };
+  }, []);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setMsg("");
+    const res = mode === "in"
+      ? await supabase.auth.signInWithPassword({ email, password })
+      : await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/admin` } });
+    if (res.error) setMsg(res.error.message);
+    else if (mode === "up" && !res.data.session) setMsg("Check your email to confirm your owner account. The setup button will disappear after the first owner is created.");
+    else if (mode === "up" && res.data.session) {
+      const { data: available } = await supabase.rpc("owner_setup_available");
+      setSetupAvailable(available === true);
+      setMode("in");
+      setMsg("Owner account created. You can now sign in.");
+    }
+  };
+  return (
+    <form onSubmit={submit} className="mx-auto max-w-sm space-y-4 rounded-xl border border-border bg-card p-6">
+      <h1 className="font-display text-2xl font-bold uppercase">{mode === "in" ? "Owner Login" : "Create Owner Account"}</h1>
+      <input className={input} type="email" placeholder="Email" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <input className={input} type="password" placeholder="Password" aria-label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+      {msg && <p className="text-sm text-muted-foreground">{msg}</p>}
+      <button className={`${btn} w-full`}>{mode === "in" ? "Sign in" : "Create owner account"}</button>
+      {mode === "in" && setupChecked && setupAvailable && (
+        <button type="button" onClick={() => { setMode("up"); setMsg(""); }} className="w-full rounded-md border border-primary px-4 py-2 text-sm font-bold text-primary hover:bg-primary/10">
+          Create Owner Account
+        </button>
+      )}
+      {mode === "up" && (
+        <button type="button" onClick={() => { setMode("in"); setMsg(""); }} className="w-full text-sm text-muted-foreground hover:text-foreground">
+          Back to owner login
+        </button>
+      )}
+    </form>
   );
 }
 
@@ -136,16 +188,6 @@ function ProductRow({ p, onChange }: { p: Product; onChange: () => void }) {
     setStatus(error ? `Couldn't save: ${error.message}` : "Saved!");
     onChange();
   };
-  const upload = async (file: File) => {
-    setStatus("Uploading…");
-    const path = `${p.id}/${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
-    const { error } = await supabase.storage.from("product-files").upload(path, file);
-    if (error) { setStatus(`Upload failed: ${error.message}`); return; }
-    const { error: e2 } = await supabase.from("products").update({ file_path: path }).eq("id", p.id);
-    setF((cur) => ({ ...cur, file_path: path }));
-    setStatus(e2 ? `Couldn't save: ${e2.message}` : "File attached!");
-    onChange();
-  };
   const remove = async () => {
     if (!confirm(`Delete "${p.name}"?`)) return;
     await supabase.from("products").delete().eq("id", p.id);
@@ -160,10 +202,7 @@ function ProductRow({ p, onChange }: { p: Product; onChange: () => void }) {
       <label className="space-y-1 text-sm"><span className="text-muted-foreground">Framework</span><input className={input} value={f.framework} onChange={(e) => set("framework", e.target.value)} /></label>
       <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">Image link</span><input className={input} placeholder="https://…" value={f.image_url} onChange={(e) => set("image_url", e.target.value)} /></label>
       <label className="space-y-1 text-sm md:col-span-4"><span className="text-muted-foreground">Description</span><textarea className={input} rows={2} value={f.description} onChange={(e) => set("description", e.target.value)} /></label>
-      <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">File buyers get after paying</span>
-        <input type="file" className={input} onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
-        <span className="block text-xs text-muted-foreground">{f.file_path ? `Attached: ${f.file_path.split("/").pop()}` : "No file attached yet"}</span>
-      </label>
+      <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">Buy link (e.g. Tebex)</span><input className={input} placeholder="https://…" value={f.buy_url} onChange={(e) => set("buy_url", e.target.value)} /></label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.featured} onChange={(e) => set("featured", e.target.checked)} /> Featured</label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.published} onChange={(e) => set("published", e.target.checked)} /> Visible in store</label>
       <div className="flex items-center gap-3 md:col-span-4">
