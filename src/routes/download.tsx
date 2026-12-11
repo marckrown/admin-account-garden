@@ -6,15 +6,7 @@ import { fetchDownload } from "@/lib/checkout.functions";
 
 export const Route = createFileRoute("/download")({
   validateSearch: z.object({ session_id: z.string().optional() }),
-  head: () => ({ meta: [
-    { title: "Your download — RedLine Customs" },
-    { name: "description", content: "Access your purchased RedLine Customs product file." },
-    { name: "robots", content: "noindex" },
-    { property: "og:title", content: "Your download — RedLine Customs" },
-    { property: "og:description", content: "Access your purchased RedLine Customs product file." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary" },
-  ] }),
+  head: () => ({ meta: [{ title: "Your download — RedLine Customs" }, { name: "robots", content: "noindex" }] }),
   component: Download,
 });
 

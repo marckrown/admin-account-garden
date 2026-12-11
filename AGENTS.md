@@ -32,4 +32,3 @@ use the editor.
 - Store content (site text in site_settings.data jsonb, products table) is edited at /admin; writes go straight from the browser client and RLS restricts them to the admin role.
 - The first account to sign up gets the admin role via a trigger on auth.users; roles live in user_roles.
 - Product images are URLs (public storage buckets are blocked in this workspace).
-- Owner sign-in uses a dedicated sign-in-only form; keep role checks and database RLS as the authority for editing access.
