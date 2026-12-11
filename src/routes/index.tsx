@@ -73,7 +73,7 @@ function Index() {
           <nav className="flex items-center gap-4 text-sm">
             <a href="#products" className="text-muted-foreground hover:text-foreground">Products</a>
             {s.discordUrl && <a href={s.discordUrl} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">Discord</a>}
-            <Link to="/admin" className="inline-flex items-center rounded-md border border-primary bg-primary px-4 py-2 text-sm font-bold uppercase text-primary-foreground shadow-lg transition hover:bg-primary/90">Owner Login</Link>
+            <Link to="/admin" className="inline-flex items-center justify-center rounded-md border border-primary bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90">Owner Login</Link>
           </nav>
         </div>
       </header>
@@ -112,13 +112,6 @@ function Index() {
       <footer className="border-t border-border px-4 py-8 text-center text-sm text-muted-foreground">
         © {s.storeName}. {s.footerText}
       </footer>
-
-      <Link
-        to="/admin"
-        className="fixed bottom-5 right-5 z-50 inline-flex items-center rounded-full border-2 border-primary bg-background px-5 py-3 text-sm font-bold uppercase text-foreground shadow-xl hover:bg-primary hover:text-primary-foreground"
-      >
-        Owner Login
-      </Link>
     </div>
   );
 }
