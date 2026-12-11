@@ -168,6 +168,16 @@ function ProductRow({ p, onChange }: { p: Product; onChange: () => void }) {
     setStatus(error ? `Couldn't save: ${error.message}` : "Saved!");
     onChange();
   };
+  const upload = async (file: File) => {
+    setStatus("Uploading…");
+    const path = `${p.id}/${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
+    const { error } = await supabase.storage.from("product-files").upload(path, file);
+    if (error) { setStatus(`Upload failed: ${error.message}`); return; }
+    const { error: e2 } = await supabase.from("products").update({ file_path: path }).eq("id", p.id);
+    setF((cur) => ({ ...cur, file_path: path }));
+    setStatus(e2 ? `Couldn't save: ${e2.message}` : "File attached!");
+    onChange();
+  };
   const remove = async () => {
     if (!confirm(`Delete "${p.name}"?`)) return;
     await supabase.from("products").delete().eq("id", p.id);
@@ -182,7 +192,10 @@ function ProductRow({ p, onChange }: { p: Product; onChange: () => void }) {
       <label className="space-y-1 text-sm"><span className="text-muted-foreground">Framework</span><input className={input} value={f.framework} onChange={(e) => set("framework", e.target.value)} /></label>
       <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">Image link</span><input className={input} placeholder="https://…" value={f.image_url} onChange={(e) => set("image_url", e.target.value)} /></label>
       <label className="space-y-1 text-sm md:col-span-4"><span className="text-muted-foreground">Description</span><textarea className={input} rows={2} value={f.description} onChange={(e) => set("description", e.target.value)} /></label>
-      <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">Buy link (e.g. Tebex)</span><input className={input} placeholder="https://…" value={f.buy_url} onChange={(e) => set("buy_url", e.target.value)} /></label>
+      <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">File buyers get after paying</span>
+        <input type="file" className={input} onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
+        <span className="block text-xs text-muted-foreground">{f.file_path ? `Attached: ${f.file_path.split("/").pop()}` : "No file attached yet"}</span>
+      </label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.featured} onChange={(e) => set("featured", e.target.checked)} /> Featured</label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.published} onChange={(e) => set("published", e.target.checked)} /> Visible in store</label>
       <div className="flex items-center gap-3 md:col-span-4">

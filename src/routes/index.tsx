@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { createCheckout } from "@/lib/checkout.functions";
 import { productsQuery, settingsQuery, type Product } from "@/lib/store";
 
 export const Route = createFileRoute("/")({
@@ -21,6 +23,23 @@ export const Route = createFileRoute("/")({
     ]),
   component: Index,
 });
+
+function BuyButton({ id, text }: { id: string; text: string }) {
+  const start = useServerFn(createCheckout);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+  const go = async () => {
+    setBusy(true); setErr(false);
+    try { const { url } = await start({ data: { productId: id } }); window.location.href = url; }
+    catch { setErr(true); setBusy(false); }
+  };
+  return (
+    <div className="text-right">
+      <button onClick={go} disabled={busy} className="rounded-md bg-primary px-4 py-2 text-sm font-bold uppercase text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? "Loading…" : text}</button>
+      {err && <p className="mt-1 text-xs text-destructive">Checkout unavailable, try again.</p>}
+    </div>
+  );
+}
 
 function ProductCard({ p, buyText }: { p: Product; buyText: string }) {
   return (
@@ -45,11 +64,7 @@ function ProductCard({ p, buyText }: { p: Product; buyText: string }) {
         <p className="flex-1 text-sm text-muted-foreground">{p.description}</p>
         <div className="mt-3 flex items-center justify-between">
           <span className="font-display text-2xl font-bold text-primary">${Number(p.price).toFixed(2)}</span>
-          {p.buy_url ? (
-            <a href={p.buy_url} target="_blank" rel="noreferrer" className="rounded-md bg-primary px-4 py-2 text-sm font-bold uppercase text-primary-foreground hover:bg-primary/90">{buyText}</a>
-          ) : (
-            <span className="rounded-md border border-border px-4 py-2 text-sm text-muted-foreground">Coming soon</span>
-          )}
+          <BuyButton id={p.id} text={buyText} />
         </div>
       </div>
     </article>

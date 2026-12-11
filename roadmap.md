@@ -1,2 +1,2 @@
 # Roadmap
-- Payments: owner chose per-product buy links (e.g. Tebex) for now; built-in checkout can be added later.
+- Payments: built-in Stripe checkout (owner's own Stripe key), card + Cash App; buyers download the product file after paying.
