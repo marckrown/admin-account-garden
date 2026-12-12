@@ -4,10 +4,10 @@ import { z } from "zod";
 import { startCheckout, getDownload } from "./checkout.server";
 
 export const createCheckout = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ productId: z.string().uuid() }).parse(d))
+  .inputValidator((d) => z.object({ productIds: z.array(z.string().uuid()).min(1).max(100) }).parse(d))
   .handler(async ({ data }) => {
     const origin = getRequestHeader("origin") ?? `https://${getRequestHeader("host")}`;
-    return startCheckout(data.productId, origin);
+    return startCheckout(data.productIds, origin);
   });
 
 export const fetchDownload = createServerFn({ method: "POST" })

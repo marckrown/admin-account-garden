@@ -1,2 +1,3 @@
 # Roadmap
-- Payments: built-in Stripe checkout (owner's own Stripe key), card + Cash App; buyers download the product file after paying.
+- Cart: add/remove distinct products, pay together through existing Stripe checkout, and download every purchased file.
+- Verification: test cart controls, multi-item checkout, and paid-only downloads without making a real payment.

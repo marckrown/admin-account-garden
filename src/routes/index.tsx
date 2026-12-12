@@ -1,9 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { createCheckout } from "@/lib/checkout.functions";
 import { productsQuery, settingsQuery, type Product } from "@/lib/store";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,24 +25,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function BuyButton({ id, text }: { id: string; text: string }) {
-  const start = useServerFn(createCheckout);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(false);
-  const go = async () => {
-    setBusy(true); setErr(false);
-    try { const { url } = await start({ data: { productId: id } }); window.location.href = url; }
-    catch { setErr(true); setBusy(false); }
-  };
-  return (
-    <div className="text-right">
-      <button onClick={go} disabled={busy} className="rounded-md bg-primary px-4 py-2 text-sm font-bold uppercase text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{busy ? "Loading…" : text}</button>
-      {err && <p className="mt-1 text-xs text-destructive">Checkout unavailable, try again.</p>}
-    </div>
-  );
-}
-
-function ProductCard({ p, buyText }: { p: Product; buyText: string }) {
+function ProductCard({ p, added, onAdd }: { p: Product; added: boolean; onAdd: () => void }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition hover:border-primary/60 hover:shadow-glow">
       <div className="relative aspect-video overflow-hidden bg-secondary">
@@ -64,7 +48,7 @@ function ProductCard({ p, buyText }: { p: Product; buyText: string }) {
         <p className="flex-1 text-sm text-muted-foreground">{p.description}</p>
         <div className="mt-3 flex items-center justify-between">
           <span className="font-display text-2xl font-bold text-primary">${Number(p.price).toFixed(2)}</span>
-          <BuyButton id={p.id} text={buyText} />
+          <button onClick={onAdd} disabled={added} className="rounded-md bg-primary px-4 py-2 text-sm font-bold uppercase text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{added ? "Added to cart" : "Add to cart"}</button>
         </div>
       </div>
     </article>
@@ -72,26 +56,60 @@ function ProductCard({ p, buyText }: { p: Product; buyText: string }) {
 }
 
 function Index() {
+  const hydrated = useHydrated();
   const { data: s } = useSuspenseQuery(settingsQuery);
   const { data: products } = useSuspenseQuery(productsQuery());
   const categories = ["All", ...Array.from(new Set(products.map((p) => p.category)))];
   const [cat, setCat] = useState("All");
   const shown = cat === "All" ? products : products.filter((p) => p.category === cat);
+  const [cartIds, setCartIds] = useState<string[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const cart = products.filter((p) => cartIds.includes(p.id));
+  const total = cart.reduce((sum, p) => sum + Math.round(Number(p.price) * 100), 0) / 100;
+  const start = useServerFn(createCheckout);
+  const checkout = useMutation({
+    mutationFn: start,
+    onSuccess: ({ url }) => { window.location.href = url; },
+  });
+  const add = (id: string) => {
+    setCartIds((ids) => ids.includes(id) ? ids : [...ids, id]);
+    checkout.reset();
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-10 border-b border-border bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <span className="font-display text-2xl font-bold uppercase tracking-wider">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+          <span className="min-w-0 font-display text-2xl font-bold uppercase tracking-wider">
             <span className="text-primary">▮</span> {s.storeName}
           </span>
           <nav className="flex items-center gap-4 text-sm">
             <a href="#products" className="text-muted-foreground hover:text-foreground">Products</a>
             {s.discordUrl && <a href={s.discordUrl} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">Discord</a>}
             <Link to="/admin" className="text-muted-foreground hover:text-foreground">Admin</Link>
+            <button disabled={!hydrated} onClick={() => setCartOpen(true)} className="shrink-0 rounded-md border border-primary px-3 py-2 font-semibold text-primary disabled:opacity-50">Cart ({cart.length})</button>
           </nav>
         </div>
       </header>
+      <Dialog open={cartOpen} onOpenChange={setCartOpen}>
+        <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-xl border-border bg-card">
+          <DialogTitle className="font-display text-3xl uppercase">Your cart</DialogTitle>
+          <DialogDescription>Buy your resources together. Each product includes one digital copy.</DialogDescription>
+          {cart.length === 0 ? <p className="py-8 text-center text-muted-foreground">Your cart is empty. Add a product to get started.</p> : <>
+            <ul className="divide-y divide-border">
+              {cart.map((p) => <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4">
+                <div className="min-w-0"><p className="break-words font-semibold">{p.name}</p><p className="text-sm text-muted-foreground">${Number(p.price).toFixed(2)}</p></div>
+                <button aria-label={`Remove ${p.name} from cart`} disabled={checkout.isPending} onClick={() => { setCartIds((ids) => ids.filter((id) => id !== p.id)); checkout.reset(); }} className="text-sm text-muted-foreground hover:text-destructive disabled:opacity-50">Remove</button>
+              </li>)}
+            </ul>
+            <div className="flex justify-between border-t border-border pt-4 font-display text-2xl font-bold"><span>Total</span><span>${total.toFixed(2)}</span></div>
+            <button disabled={checkout.isPending} onClick={() => checkout.mutate({ data: { productIds: cart.map((p) => p.id) } })} className="rounded-md bg-primary px-6 py-3 font-bold uppercase text-primary-foreground hover:bg-primary/90 disabled:opacity-50">{checkout.isPending ? "Opening checkout…" : "Checkout"}</button>
+            {checkout.isError && <p role="alert" className="text-sm text-destructive">Checkout unavailable. Please try again.</p>}
+            <p className="text-xs text-muted-foreground">Pay securely with Stripe. Your download links appear after payment.</p>
+          </>}
+          <button onClick={() => setCartOpen(false)} className="text-sm text-muted-foreground hover:text-foreground">Continue shopping</button>
+        </DialogContent>
+      </Dialog>
 
       <section className="hero-bg border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-24 md:py-32">
@@ -112,7 +130,7 @@ function Index() {
           </div>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((p) => <ProductCard key={p.id} p={p} buyText={s.buyButtonText} />)}
+          {shown.map((p) => <ProductCard key={p.id} p={p} added={cartIds.includes(p.id)} onAdd={() => add(p.id)} />)}
         </div>
         {shown.length === 0 && <p className="text-muted-foreground">No products yet.</p>}
       </section>

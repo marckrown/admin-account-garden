@@ -32,3 +32,5 @@ use the editor.
 - Store content (site text in site_settings.data jsonb, products table) is edited at /admin; writes go straight from the browser client and RLS restricts them to the admin role.
 - The first account to sign up gets the admin role via a trigger on auth.users; roles live in user_roles.
 - Product images are URLs (public storage buckets are blocked in this workspace).
+- Cart selection is transient React state on the storefront; each digital product occurs once to avoid duplicate purchases.
+- Checkout reads published product prices server-side and stores product IDs on Stripe line items; downloads verify paid sessions and retain legacy single-product order support.
