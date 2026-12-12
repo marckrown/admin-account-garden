@@ -15,6 +15,13 @@
       "when": 1796919073765,
       "tag": "0001_product_files",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797036299799,
+      "tag": "0002_scope_site_settings_read",
+      "breakpoints": true
     }
   ]
 }
