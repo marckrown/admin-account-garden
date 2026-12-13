@@ -1,3 +1,4 @@
 # Roadmap
-- Cart: add/remove distinct products, pay together through existing Stripe checkout, and download every purchased file.
-- Verification: test cart controls, multi-item checkout, and paid-only downloads without making a real payment.
+- Completed: cart supports distinct products, combined Stripe checkout, and each purchased file.
+- Verified: live cart add/remove and empty-cart controls; all nine tests and type checks passed.
+- Not exercised: a real payment and actual purchased-file download, which require a paid order.
