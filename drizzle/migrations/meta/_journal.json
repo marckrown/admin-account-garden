@@ -22,6 +22,13 @@
       "when": 1797036299799,
       "tag": "0002_scope_site_settings_read",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797226981802,
+      "tag": "0003_product_media_gallery",
+      "breakpoints": true
     }
   ]
 }

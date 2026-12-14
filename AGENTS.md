@@ -31,6 +31,7 @@ use the editor.
 ## Project rules
 - Store content (site text in site_settings.data jsonb, products table) is edited at /admin; writes go straight from the browser client and RLS restricts them to the admin role.
 - The first account to sign up gets the admin role via a trigger on auth.users; roles live in user_roles.
-- Product images are URLs (public storage buckets are blocked in this workspace).
+- Product galleries use products.media JSON with image/video type and either a direct URL or a private product-media path; keep legacy image_url covers for existing products.
+- Preview uploads use a private bucket with owner-only writes and published-product-scoped reads; browser galleries request expiring signed URLs so paid product-files access stays separate.
 - Cart selection is transient React state on the storefront; each digital product occurs once to avoid duplicate purchases.
 - Checkout reads published product prices server-side and stores product IDs on Stripe line items; downloads verify paid sessions and retain legacy single-product order support.

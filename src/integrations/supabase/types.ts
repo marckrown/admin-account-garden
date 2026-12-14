@@ -25,6 +25,7 @@ export type Database = {
           framework: string
           id: string
           image_url: string
+          media: NonNullable<Json>
           name: string
           price: number
           published: boolean
@@ -41,6 +42,7 @@ export type Database = {
           framework?: string
           id?: string
           image_url?: string
+          media?: NonNullable<Json>
           name?: string
           price?: number
           published?: boolean
@@ -56,6 +58,7 @@ export type Database = {
           framework?: string
           id?: string
           image_url?: string
+          media?: NonNullable<Json>
           name?: string
           price?: number
           published?: boolean

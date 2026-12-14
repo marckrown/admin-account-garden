@@ -1,0 +1,3 @@
+ALTER TABLE public.products ADD COLUMN media jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(media) = 'array');
+CREATE POLICY "Owners manage product preview media" ON storage.objects FOR ALL TO authenticated USING (bucket_id = 'product-media' AND public.has_role(auth.uid(), 'admin')) WITH CHECK (bucket_id = 'product-media' AND public.has_role(auth.uid(), 'admin'));
+CREATE POLICY "Visitors read published product preview media" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'product-media' AND EXISTS (SELECT 1 FROM public.products p WHERE p.published AND p.media @> jsonb_build_array(jsonb_build_object('path', storage.objects.name))));

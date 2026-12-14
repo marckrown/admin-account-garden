@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultSettings, productsQuery, settingsQuery, type Product, type Settings } from "@/lib/store";
+import { ProductMediaEditor } from "@/components/product-media-editor";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -181,7 +182,8 @@ function ProductRow({ p, onChange }: { p: Product; onChange: () => void }) {
       <label className="space-y-1 text-sm"><span className="text-muted-foreground">Order</span><input className={input} type="number" value={f.sort_order} onChange={(e) => set("sort_order", Number(e.target.value))} /></label>
       <label className="space-y-1 text-sm"><span className="text-muted-foreground">Category</span><input className={input} value={f.category} onChange={(e) => set("category", e.target.value)} /></label>
       <label className="space-y-1 text-sm"><span className="text-muted-foreground">Framework</span><input className={input} value={f.framework} onChange={(e) => set("framework", e.target.value)} /></label>
-      <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">Image link</span><input className={input} placeholder="https://…" value={f.image_url} onChange={(e) => set("image_url", e.target.value)} /></label>
+      <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">Cover image link (optional)</span><input className={input} placeholder="https://…" value={f.image_url} onChange={(e) => set("image_url", e.target.value)} /></label>
+      <ProductMediaEditor productId={p.id} name={f.name} value={f.media} onChange={(items) => set("media", items)} />
       <label className="space-y-1 text-sm md:col-span-4"><span className="text-muted-foreground">Description</span><textarea className={input} rows={2} value={f.description} onChange={(e) => set("description", e.target.value)} /></label>
       <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">File buyers get after paying</span>
         <input type="file" className={input} onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />

@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { createCheckout } from "@/lib/checkout.functions";
 import { productsQuery, settingsQuery, type Product } from "@/lib/store";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ProductGallery } from "@/components/product-gallery";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -28,18 +29,7 @@ export const Route = createFileRoute("/")({
 function ProductCard({ p, added, onAdd }: { p: Product; added: boolean; onAdd: () => void }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition hover:border-primary/60 hover:shadow-glow">
-      <div className="relative aspect-video overflow-hidden bg-secondary">
-        {p.image_url ? (
-          <img src={p.image_url} alt={p.name} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-105" />
-        ) : (
-          <div className="stripes flex h-full items-center justify-center font-display text-3xl uppercase tracking-widest text-muted-foreground">
-            {p.category}
-          </div>
-        )}
-        {p.featured && (
-          <span className="absolute left-3 top-3 rounded bg-primary px-2 py-0.5 text-xs font-bold uppercase text-primary-foreground">Featured</span>
-        )}
-      </div>
+      <ProductGallery media={p.media} cover={p.image_url} name={p.name} category={p.category} featured={p.featured} />
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
           <span>{p.category}</span><span>•</span><span>{p.framework}</span>
