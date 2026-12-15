@@ -184,7 +184,7 @@ function ProductRow({ p, onChange }: { p: Product; onChange: () => void }) {
       <label className="space-y-1 text-sm"><span className="text-muted-foreground">Framework</span><input className={input} value={f.framework} onChange={(e) => set("framework", e.target.value)} /></label>
       <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">Cover image link (optional)</span><input className={input} placeholder="https://…" value={f.image_url} onChange={(e) => set("image_url", e.target.value)} /></label>
       <ProductMediaEditor productId={p.id} name={f.name} value={f.media} onChange={(items) => set("media", items)} />
-      <label className="space-y-1 text-sm md:col-span-4"><span className="text-muted-foreground">Description</span><textarea className={input} rows={2} value={f.description} onChange={(e) => set("description", e.target.value)} /></label>
+      <label className="space-y-1 text-sm md:col-span-4"><span className="text-muted-foreground">Description</span><textarea className={input} rows={6} value={f.description} onChange={(e) => set("description", e.target.value)} /></label>
       <label className="space-y-1 text-sm md:col-span-2"><span className="text-muted-foreground">File buyers get after paying</span>
         <input type="file" className={input} onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} />
         <span className="block text-xs text-muted-foreground">{f.file_path ? `Attached: ${f.file_path.split("/").pop()}` : "No file attached yet"}</span>

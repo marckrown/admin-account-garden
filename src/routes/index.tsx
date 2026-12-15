@@ -6,6 +6,7 @@ import { createCheckout } from "@/lib/checkout.functions";
 import { productsQuery, settingsQuery, type Product } from "@/lib/store";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ProductGallery } from "@/components/product-gallery";
+import { ProductModal } from "@/components/product-modal";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,19 +27,22 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function ProductCard({ p, added, onAdd }: { p: Product; added: boolean; onAdd: () => void }) {
+function ProductCard({ p, added, onAdd, onOpen }: { p: Product; added: boolean; onAdd: () => void; onOpen: () => void }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition hover:border-primary/60 hover:shadow-glow">
+    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition hover:border-primary/60 hover:shadow-glow">
       <ProductGallery media={p.media} cover={p.image_url} name={p.name} category={p.category} featured={p.featured} />
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
-          <span>{p.category}</span><span>•</span><span>{p.framework}</span>
+          <span className="truncate">{p.category}</span><span>•</span><span className="truncate">{p.framework}</span>
         </div>
-        <h3 className="font-display text-2xl font-semibold leading-tight">{p.name}</h3>
-        <p className="flex-1 text-sm text-muted-foreground">{p.description}</p>
-        <div className="mt-3 flex items-center justify-between">
+        <h3 className="h-[2lh] font-display text-2xl font-semibold leading-tight">
+          {/* The ::after layer stretches this button over the whole card. */}
+          <button type="button" onClick={onOpen} aria-haspopup="dialog" className="line-clamp-2 cursor-pointer break-words text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">{p.name}</button>
+        </h3>
+        <p className="line-clamp-3 h-[3lh] break-words text-sm text-muted-foreground">{p.description}</p>
+        <div className="mt-auto flex items-center justify-between pt-3">
           <span className="font-display text-2xl font-bold text-primary">${Number(p.price).toFixed(2)}</span>
-          <button onClick={onAdd} disabled={added} className="rounded-md bg-primary px-4 py-2 text-sm font-bold uppercase text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{added ? "Added to cart" : "Add to cart"}</button>
+          <button onClick={onAdd} disabled={added} className="relative z-10 rounded-md bg-primary px-4 py-2 text-sm font-bold uppercase text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{added ? "Added to cart" : "Add to cart"}</button>
         </div>
       </div>
     </article>
@@ -54,6 +58,7 @@ function Index() {
   const shown = cat === "All" ? products : products.filter((p) => p.category === cat);
   const [cartIds, setCartIds] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const cart = products.filter((p) => cartIds.includes(p.id));
   const total = cart.reduce((sum, p) => sum + Math.round(Number(p.price) * 100), 0) / 100;
   const start = useServerFn(createCheckout);
@@ -101,6 +106,8 @@ function Index() {
         </DialogContent>
       </Dialog>
 
+      <ProductModal product={products.find((p) => p.id === openId)} added={openId !== null && cartIds.includes(openId)} onAdd={add} onClose={() => setOpenId(null)} />
+
       <section className="hero-bg border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-24 md:py-32">
           <p className="mb-4 text-sm font-bold uppercase tracking-[0.3em] text-primary">{s.tagline}</p>
@@ -120,7 +127,7 @@ function Index() {
           </div>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((p) => <ProductCard key={p.id} p={p} added={cartIds.includes(p.id)} onAdd={() => add(p.id)} />)}
+          {shown.map((p) => <ProductCard key={p.id} p={p} added={cartIds.includes(p.id)} onAdd={() => add(p.id)} onOpen={() => setOpenId(p.id)} />)}
         </div>
         {shown.length === 0 && <p className="text-muted-foreground">No products yet.</p>}
       </section>
